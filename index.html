@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>滝子・桜山 飯ルーレット（土日対応・地図確認済）</title>
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --card: #ffffff;
+      --text: #1f2937;
+      --sub: #6b7280;
+      --accent: #e11d48;
+      --accent-dark: #be123c;
+      --border: #e5e7eb;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 14px 12px 40px;
+    }
+    .container { max-width: 520px; margin: 0 auto; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    h1 { font-size: 1.15rem; margin: 0; font-weight: 800; }
+    .subtitle { font-size: 0.75rem; color: var(--sub); margin-top: 2px; }
+    .sound-btn {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .wheel-card {
+      background: var(--card);
+      border-radius: 18px;
+      padding: 16px 12px 18px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+      text-align: center;
+      margin-bottom: 14px;
+    }
+    .wheel-wrapper {
+      position: relative;
+      width: min(82vw, 330px);
+      height: min(82vw, 330px);
+      margin: 6px auto 14px;
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 50%;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.12);
+    }
+    .pointer {
+      position: absolute;
+      top: -10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 13px solid transparent;
+      border-right: 13px solid transparent;
+      border-top: 24px solid var(--accent);
+      filter: drop-shadow(0 2px 3px rgba(0,0,0,0.25));
+      z-index: 10;
+      transition: transform 0.06s ease;
+    }
+    .pointer.tick { transform: translateX(-50%) rotate(-14deg); }
+    .spin-btn {
+      width: 100%;
+      max-width: 280px;
+      background: linear-gradient(135deg, #f43f5e, #e11d48);
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      padding: 14px 24px;
+      font-size: 1.05rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(225, 29, 72, 0.35);
+    }
+    .spin-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .result-box {
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 12px;
+      background: #fff1f2;
+      border: 1px solid #fecdd3;
+      min-height: 76px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+    .result-title { font-size: 0.78rem; color: var(--accent-dark); font-weight: 700; }
+    .result-name { font-size: 1.25rem; font-weight: 900; margin: 3px 0; }
+    .result-meta { font-size: 0.78rem; color: var(--sub); }
+    .panel {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+      margin-bottom: 12px;
+    }
+    .preset-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .preset-btn {
+      flex: 1;
+      min-width: 95px;
+      background: #f3f4f6;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 6px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .preset-btn:active { background: #e5e7eb; }
+    .filter-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+      font-size: 0.78rem;
+    }
+    .filter-row select {
+      flex: 1;
+      padding: 7px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-size: 0.8rem;
+    }
+    .add-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .add-row input {
+      flex: 1;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.85rem;
+    }
+    .add-row button {
+      background: #1f2937;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 0 14px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .shop-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 6px;
+      max-height: 360px;
+      overflow-y: auto;
+    }
+    .shop-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.85rem;
+    }
+    .shop-left { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
+    .shop-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .badge {
+      font-size: 0.66rem;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: #fee2e2;
+      color: #b91c1c;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .badge.sub { background: #e0f2fe; color: #0369a1; }
+    .shop-hours { font-size: 0.7rem; color: var(--sub); flex-shrink: 0; margin-left: 6px; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>🍜 滝子・桜山 飯ルーレット</h1>
+      <div class="subtitle">名市大滝子徒歩15〜20分圏内・土日営業確認済</div>
+    </div>
+    <button id="soundToggle" class="sound-btn">🔊 音ON</button>
+  </header>
+
+  <div class="wheel-card">
+    <div class="wheel-wrapper">
+      <div id="pointer" class="pointer"></div>
+      <canvas id="wheel" width="600" height="600"></canvas>
+    </div>
+    <button id="spinBtn" class="spin-btn">ルーレットを回す！</button>
+    <div class="result-box" id="resultBox">
+      <div class="result-title">ボタンを押して今日のご飯を決定</div>
+      <div class="result-name" id="resultName">---</div>
+      <div class="result-meta" id="resultMeta">選択中: 0店舗</div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="preset-row">
+      <button class="preset-btn" onclick="applyPreset('fav')">⭐ 定番6店</button>
+      <button class="preset-btn" onclick="applyPreset('all')">🍽️ 全18店</button>
+      <button class="preset-btn" onclick="applyPreset('random8')">🎲 ランダム8店</button>
+      <button class="preset-btn" onclick="applyPreset('night')">🌙 土日夜OK</button>
+    </div>
+
+    <div class="filter-row">
+      <select id="genreFilter" onchange="renderList()">
+        <option value="all">ジャンル: すべて</option>
+        <option value="麺類">麺類（ラーメン・うどん・そば）</option>
+        <option value="定食・洋食">定食・洋食・丼</option>
+        <option value="中華">中華</option>
+        <option value="カレー">カレー</option>
+        <option value="カフェ">カフェ</option>
+      </select>
+    </div>
+
+    <div class="add-row">
+      <input type="text" id="newShopInput" placeholder="お店を追加（例：プラシップ など）" />
+      <button onclick="addCustomShop()">追加</button>
+    </div>
+
+    <div class="shop-list" id="shopList"></div>
+  </div>
+</div>
+
+<script>
+const DEFAULT_SHOPS = [
+  { id: "talbot", name: "タルボット", genre: "定食・洋食", area: "瑞穂通1", hours: "11:30-22:00", night: true, fav: true, checked: true },
+  { id: "yoshinoya", name: "吉野家 市大病院前店", genre: "定食・洋食", area: "瑞穂通1", hours: "7:00-23:00", night: true, fav: true, checked: true },
+  { id: "sanuki", name: "讃岐製麺 滝子通", genre: "麺類", area: "滝子通2", hours: "11:00-22:00", night: true, fav: true, checked: true },
+  { id: "mishimaya", name: "三嶋屋 本店", genre: "麺類", area: "瑞穂通1", hours: "11:00-14:30 / 17:00-20:00", night: true, fav: true, checked: true },
+  { id: "ryu", name: "龍 瑞穂店", genre: "中華", area: "瑞穂通1", hours: "11:30-14:00 / 17:30-22:30", night: true, fav: true, checked: true },
+  { id: "shibousai", name: "私房菜", genre: "中華", area: "滝子通3", hours: "11:00-14:00 / 17:00-23:00", night: true, fav: true, checked: true },
+
+  { id: "yumekata", name: "夢を語れ愛知", genre: "麺類", area: "竹田町4", hours: "11:00-14:00 / 18:00-21:00", night: true, fav: false, checked: true },
+  { id: "koyoken", name: "好陽軒", genre: "麺類", area: "広見町2", hours: "11:00-14:00 (昼のみ)", night: false, fav: false, checked: true },
+  { id: "tokiwa", name: "まぜそば ときわ", genre: "麺類", area: "瑞穂通1", hours: "11:30-14:00 / 19:00-22:00", night: true, fav: false, checked: true },
+  { id: "mikoto", name: "宍道湖しじみ中華蕎麦 尊", genre: "麺類", area: "中山町1", hours: "11:00-16:00 (昼のみ)", night: false, fav: false, checked: true },
+  { id: "kumaya", name: "隈家", genre: "麺類", area: "桜山町4", hours: "11:30-13:30 / 18:00-22:00", night: true, fav: false, checked: true },
+  { id: "yoshinoya_soba", name: "芳乃家", genre: "麺類", area: "桜山町2", hours: "11:30-13:30 / 17:30-19:30", night: true, fav: false, checked: true },
+  { id: "currybiyori", name: "咖喱日和", genre: "カレー", area: "駒場町7", hours: "土夜営業 / 日昼のみ", night: false, fav: false, checked: true },
+  { id: "bihani", name: "ビハニ 瑞穂店", genre: "カレー", area: "豊岡通2", hours: "11:00-15:00 / 17:00-22:00", night: true, fav: false, checked: true },
+  { id: "kagonoya", name: "かごの屋 桜山滝子店", genre: "定食・洋食", area: "滝子通3", hours: "11:00-22:00", night: true, fav: false, checked: true },
+  { id: "adonoiro", name: "野菜洋食 あどの色", genre: "定食・洋食", area: "瑞穂通1", hours: "11:00-14:30 / 17:00-21:30", night: true, fav: false, checked: true },
+  { id: "ouen", name: "櫻苑", genre: "中華", area: "竹田町1", hours: "11:00-14:00 / 17:00-23:00", night: true, fav: false, checked: true },
+  { id: "bond", name: "ボンドストリートカフェ", genre: "カフェ", area: "桜山町4", hours: "9:00-18:00", night: false, fav: false, checked: true }
+];
+
+const COLORS = [
+  "#f43f5e", "#fb923c", "#facc15", "#4ade80", "#2dd4bf", "#38bdf8",
+  "#818cf8", "#c084fc", "#f472b6", "#fb7185", "#34d399", "#60a5fa"
+];
+
+let shops = JSON.parse(localStorage.getItem("takiko_roulette_v2") || "null") || DEFAULT_SHOPS;
+let currentAngle = 0;
+let isSpinning = false;
+let soundOn = true;
+let audioCtx = null;
+
+const canvas = document.getElementById("wheel");
+const ctx = canvas.getContext("2d");
+const spinBtn = document.getElementById("spinBtn");
+const pointer = document.getElementById("pointer");
+
+function saveShops() {
+  localStorage.setItem("takiko_roulette_v2", JSON.stringify(shops));
+}
+
+function playTick() {
+  if (!soundOn) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(680, audioCtx.currentTime);
+    gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.04);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.04);
+  } catch (e) {}
+}
+
+function playWin() {
+  if (!soundOn) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime + i * 0.08);
+      gain.gain.setValueAtTime(0.12, audioCtx.currentTime + i * 0.08);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + i * 0.08 + 0.25);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(audioCtx.currentTime + i * 0.08);
+      osc.stop(audioCtx.currentTime + i * 0.08 + 0.25);
+    });
+  } catch (e) {}
+}
+
+document.getElementById("soundToggle").onclick = function () {
+  soundOn = !soundOn;
+  this.textContent = soundOn ? "🔊 音ON" : "🔇 消音";
+};
+
+function getActiveShops() {
+  return shops.filter(s => s.checked);
+}
+
+function drawWheel() {
+  const active = getActiveShops();
+  const cx = canvas.width / 2;
+  const cy = canvas.height / 2;
+  const radius = cx - 10;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  if (active.length === 0) {
+    ctx.fillStyle = "#e5e7eb";
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#4b5563";
+    ctx.font = "bold 24px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("お店を1つ以上選択してください", cx, cy);
+    return;
+  }
+
+  const sliceAngle = (Math.PI * 2) / active.length;
+  active.forEach((shop, i) => {
+    const start = currentAngle + i * sliceAngle;
+    const end = start + sliceAngle;
+
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, radius, start, end);
+    ctx.closePath();
+    ctx.fillStyle = COLORS[i % COLORS.length];
+    ctx.fill();
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(start + sliceAngle / 2);
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#ffffff";
+    ctx.shadowColor = "rgba(0,0,0,0.45)";
+    ctx.shadowBlur = 4;
+    const fontSize = active.length > 14 ? 17 : active.length > 10 ? 20 : 24;
+    ctx.font = `bold ${fontSize}px sans-serif`;
+    const label = shop.name.length > 11 ? shop.name.slice(0, 10) + "…" : shop.name;
+    ctx.fillText(label, radius - 22, fontSize / 3);
+    ctx.restore();
+  });
+
+  ctx.beginPath();
+  ctx.arc(cx, cy, 34, 0, Math.PI * 2);
+  ctx.fillStyle = "#ffffff";
+  ctx.fill();
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = "#e11d48";
+  ctx.stroke();
+}
+
+function renderList() {
+  const filter = document.getElementById("genreFilter").value;
+  const listEl = document.getElementById("shopList");
+  listEl.innerHTML = "";
+
+  shops.forEach((shop, idx) => {
+    if (filter !== "all" && shop.genre !== filter) return;
+    const row = document.createElement("label");
+    row.className = "shop-item";
+    row.innerHTML = `
+      <div class="shop-left">
+        <input type="checkbox" ${shop.checked ? "checked" : ""} onchange="toggleShop(${idx})" />
+        <span class="shop-name">${shop.name}</span>
+        ${shop.fav ? '<span class="badge">定番</span>' : `<span class="badge sub">${shop.genre}</span>`}
+      </div>
+      <span class="shop-hours">${shop.area} / ${shop.hours}</span>
+    `;
+    listEl.appendChild(row);
+  });
+
+  const activeCount = getActiveShops().length;
+  if (!isSpinning) {
+    document.getElementById("resultMeta").textContent = `選択中: ${activeCount}店舗`;
+  }
+  drawWheel();
+}
+
+function toggleShop(idx) {
+  shops[idx].checked = !shops[idx].checked;
+  saveShops();
+  renderList();
+}
+
+function applyPreset(type) {
+  if (type === "fav") {
+    shops.forEach(s => s.checked = !!s.fav);
+  } else if (type === "all") {
+    shops.forEach(s => s.checked = true);
+  } else if (type === "night") {
+    shops.forEach(s => s.checked = !!s.night);
+  } else if (type === "random8") {
+    const indices = shops.map((_, i) => i).sort(() => Math.random() - 0.5).slice(0, 8);
+    shops.forEach((s, i) => s.checked = indices.includes(i));
+  }
+  saveShops();
+  renderList();
+}
+
+function addCustomShop() {
+  const input = document.getElementById("newShopInput");
+  const name = input.value.trim();
+  if (!name) return;
+  shops.unshift({
+    id: "custom_" + Date.now(),
+    name,
+    genre: "定食・洋食",
+    area: "追加店",
+    hours: "営業時間要確認",
+    night: true,
+    fav: true,
+    checked: true
+  });
+  input.value = "";
+  saveShops();
+  renderList();
+}
+
+spinBtn.onclick = function () {
+  const active = getActiveShops();
+  if (isSpinning || active.length === 0) return;
+
+  isSpinning = true;
+  spinBtn.disabled = true;
+  document.getElementById("resultTitle")?.remove;
+  document.querySelector(".result-title").textContent = "抽選中...";
+  document.getElementById("resultName").textContent = "？？？";
+
+  const duration = 3600;
+  const startAngle = currentAngle;
+  const totalRotation = Math.PI * 2 * (6 + Math.random() * 4);
+  const startTime = performance.now();
+  const sliceAngle = (Math.PI * 2) / active.length;
+  let lastSliceIndex = -1;
+
+  function animate(now) {
+    const elapsed = now - startTime;
+    const t = Math.min(elapsed / duration, 1);
+    const ease = 1 - Math.pow(1 - t, 3.5);
+    currentAngle = startAngle + totalRotation * ease;
+    drawWheel();
+
+    const pointerAngle = (Math.PI * 1.5 - (currentAngle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+    const currentIndex = Math.floor(pointerAngle / sliceAngle) % active.length;
+
+    if (currentIndex !== lastSliceIndex) {
+      lastSliceIndex = currentIndex;
+      playTick();
+      pointer.classList.add("tick");
+      setTimeout(() => pointer.classList.remove("tick"), 50);
+    }
+
+    if (t < 1) {
+      requestAnimationFrame(animate);
+    } else {
+      isSpinning = false;
+      spinBtn.disabled = false;
+      const winner = active[currentIndex];
+      document.querySelector(".result-title").textContent = "🎉 今日のお店はここに決定！";
+      document.getElementById("resultName").textContent = winner.name;
+      document.getElementById("resultMeta").textContent = `${winner.area} ｜ ${winner.genre} ｜ ${winner.hours}`;
+      playWin();
+    }
+  }
+
+  requestAnimationFrame(animate);
+};
+
+renderList();
+</script>
+</body>
+</html>
